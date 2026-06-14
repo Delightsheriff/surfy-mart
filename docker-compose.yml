@@ -1,12 +1,26 @@
 version: '3.8'
 
 services:
-  app:
-    build: .
+  user-service:
+    build: ./services/user-service
     ports:
-      - '3000:3000'
-    env_file:
-      - .env
+      - '3001:3001'
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@user-db:5432/user_db
+      - PORT=3001
+    depends_on:
+      - user-db
+
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: user_db
+    ports:
+      - '5432:5432'
     volumes:
-      - .:/app
-      - /app/node_modules
+      - user-db-data:/var/lib/postgresql/data
+
+volumes:
+  user-db-data:
