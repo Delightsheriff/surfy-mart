@@ -42,6 +42,12 @@ services:
     depends_on:
       postgres-user:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - ecommerce-net
 
@@ -53,6 +59,12 @@ services:
     depends_on:
       postgres-product:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3002/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - ecommerce-net
 
@@ -67,8 +79,10 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
       PORT: 3000
     depends_on:
-      - user-service
-      - product-service
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
     networks:
       - ecommerce-net
 
