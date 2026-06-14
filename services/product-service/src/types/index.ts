@@ -1,4 +1,5 @@
 export type { Product, Category, NewProduct, NewCategory } from "../db/schema";
+export type { CreateProductInput, UpdateProductInput, ListProductsInput, CreateCategoryInput } from "../validators/products";
 
 export type ProductWithCategory = {
   id: string;
