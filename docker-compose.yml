@@ -1,26 +1,81 @@
 version: '3.8'
 
 services:
-  user-service:
-    build: ./services/user-service
-    ports:
-      - '3001:3001'
-    environment:
-      - DATABASE_URL=postgres://postgres:postgres@user-db:5432/user_db
-      - PORT=3001
-    depends_on:
-      - user-db
-
-  user-db:
+  postgres-user:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_USER_PASSWORD}
       POSTGRES_DB: user_db
-    ports:
-      - '5432:5432'
     volumes:
-      - user-db-data:/var/lib/postgresql/data
+      - postgres-user-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d user_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-net
+
+  postgres-product:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PRODUCT_PASSWORD}
+      POSTGRES_DB: product_db
+    volumes:
+      - postgres-product-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d product_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-net
+
+  user-service:
+    build: ./services/user-service
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_USER_PASSWORD}@postgres-user:5432/user_db
+      JWT_SECRET: ${JWT_SECRET}
+      PORT: 3001
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  product-service:
+    build: ./services/product-service
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PRODUCT_PASSWORD}@postgres-product:5432/product_db
+      PORT: 3002
+    depends_on:
+      postgres-product:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  api-gateway:
+    build: ./services/api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      USER_SERVICE_URL: http://user-service:3001
+      PRODUCT_SERVICE_URL: http://product-service:3002
+      JWT_SECRET: ${JWT_SECRET}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
+      PORT: 3000
+    depends_on:
+      - user-service
+      - product-service
+    networks:
+      - ecommerce-net
 
 volumes:
-  user-db-data:
+  postgres-user-data:
+  postgres-product-data:
+
+networks:
+  ecommerce-net:
+    driver: bridge
