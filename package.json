@@ -5,10 +5,11 @@
     "services/*",
     "packages/*"
   ],
-  "dependencies": {
-    "drizzle-orm": "^0.45.2",
-    "hono": "^4.12.25",
-    "postgres": "^3.4.9",
-    "zod": "^4.4.3"
+  "scripts": {
+    "test":          "bun test tests/integration",
+    "test:auth":     "bun test tests/integration/01-auth-flow.test.ts",
+    "test:products": "bun test tests/integration/02-product-flow.test.ts",
+    "test:security": "bun test tests/integration/03-gateway-security.test.ts",
+    "test:errors":   "bun test tests/integration/04-error-handling.test.ts"
   }
 }
