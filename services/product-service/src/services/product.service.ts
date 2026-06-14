@@ -55,7 +55,7 @@ export async function listProducts(params: ListProductsInput) {
   ]);
 
   return {
-    data: rows.map((r) => ({ ...r, description: null as string | null })),
+    data: rows,
     meta: { page, limit, total: countResult[0]?.count ?? 0 },
   };
 }
